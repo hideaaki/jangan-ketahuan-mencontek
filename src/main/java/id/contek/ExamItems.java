@@ -24,7 +24,6 @@ final class ExamItems {
     static final String SHEET_PREFIX = "Kertas Jawaban: ";
     static final String PHONE_NAME = "HP";
     static final String WHISTLE_NAME = "Peluit";
-    private static final String LETTERS = "ABCD";
 
     static Component txt(String s, ChatFormatting color) {
         return Component.literal(s).setStyle(Style.EMPTY.withItalic(false).withColor(color));
