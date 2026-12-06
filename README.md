@@ -26,3 +26,11 @@ Kalau belum bisa, set `USE_CUSTOM_MODELS = false` di `Game.java`: item dan meja 
 - `Game.java`: lama ujian, cooldown peluit, detik loading HP, jawaban per foto, USE_CUSTOM_MODELS.
 - `Props.java`: `SEAT_STAND_Y` (tinggi duduk) dan `CHAIR_YAW` (arah sandaran kursi).
 - `Difficulty.java`: kecepatan, jarak, sudut pandang, volume langkah, frekuensi guru sibuk.
+
+## Menyetel posisi kursi dan meja langsung di game
+`/contek posisi` menampilkan nilai saat ini. `/contek atur <nama> <nilai>` mengubahnya seketika (props dibangun ulang):
+`tinggi_duduk`, `arah_duduk`, `arah_kursi`, `kursi_x`, `kursi_z`, `meja_x`, `meja_z`, `arah_meja`.
+Contoh: `/contek atur arah_kursi 180`. Kalau sudah pas, nilai default bisa diganti di bagian atas `Props.java`.
+
+## Kalau item tidak muncul
+Item dibagikan lewat API (bukan command). Kalau tetap kosong, kirim potongan log server yang memuat kata "contek".

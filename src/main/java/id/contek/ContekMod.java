@@ -1,5 +1,7 @@
 package id.contek;
 
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -23,6 +25,13 @@ public final class ContekMod implements ModInitializer {
                 .then(Commands.literal("gabung").executes(c -> Game.cmdJoin(c.getSource())))
                 .then(Commands.literal("mulai").executes(c -> Game.cmdStart(c.getSource())))
                 .then(Commands.literal("batal").executes(c -> Game.cmdCancel(c.getSource())))
+                .then(Commands.literal("posisi").executes(c -> Game.cmdPos(c.getSource())))
+                .then(Commands.literal("atur")
+                    .then(Commands.argument("nama", StringArgumentType.word())
+                        .then(Commands.argument("nilai", DoubleArgumentType.doubleArg())
+                            .executes(c -> Game.cmdTune(c.getSource(),
+                                StringArgumentType.getString(c, "nama"),
+                                DoubleArgumentType.getDouble(c, "nilai"))))))
                 .then(Commands.literal("bantuan").executes(c -> Game.cmdHelp(c.getSource())))
                 .executes(c -> Game.cmdHelp(c.getSource()))));
 

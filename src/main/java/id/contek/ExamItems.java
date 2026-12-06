@@ -40,23 +40,31 @@ final class ExamItems {
         return st;
     }
 
-    // ---- item yang dibagikan (model 3D) ----
+    // ---- item yang dibagikan (model 3D lewat custom_model_data + pack) ----
+    // 12 = kertas LJK, 13 = HP, 14 = peluit. Tanpa pack tampil sebagai kertas / pecahan kristal / nugget biasa.
 
-    static void giveSheet(MinecraftServer s, ServerPlayer p, String owner) {
-        Fx.give(s, p, "paper", "contek:sheet", SHEET_PREFIX + owner, "white",
+    static ItemStack sheet(String owner) {
+        ItemStack st = named(Items.PAPER, SHEET_PREFIX + owner, ChatFormatting.WHITE,
             "Klik kanan untuk membuka.", "Tekan Q untuk melempar ke teman.");
+        return withModel(st, 12);
     }
 
-    static void givePhone(MinecraftServer s, ServerPlayer p) {
-        Fx.give(s, p, "clock", "contek:phone", PHONE_NAME, "aqua",
+    static ItemStack phone() {
+        ItemStack st = named(Items.AMETHYST_SHARD, PHONE_NAME, ChatFormatting.AQUA,
             "Klik kanan: foto soal lalu cari jawaban (~5 detik).",
             "Tiap foto membuka 2 jawaban.", "Jangan dipakai di depan guru!");
+        return withModel(st, 13);
     }
 
-    static void giveWhistle(MinecraftServer s, ServerPlayer p) {
-        Fx.give(s, p, "gold_nugget", "contek:whistle", WHISTLE_NAME, "yellow",
+    static ItemStack whistle() {
+        ItemStack st = named(Items.GOLD_NUGGET, WHISTLE_NAME, ChatFormatting.YELLOW,
             "Klik kanan: bersiul memancing guru.", "Hati-hati, kamu yang jadi sasaran curiga.");
+        return withModel(st, 14);
     }
+
+    static void giveSheet(MinecraftServer s, ServerPlayer p, String owner) { p.getInventory().add(sheet(owner)); }
+    static void givePhone(MinecraftServer s, ServerPlayer p) { p.getInventory().add(phone()); }
+    static void giveWhistle(MinecraftServer s, ServerPlayer p) { p.getInventory().add(whistle()); }
 
     // ---- item GUI ----
 
@@ -75,7 +83,7 @@ final class ExamItems {
     }
 
     static boolean isPhone(ItemStack s) {
-        return !s.isEmpty() && s.is(Items.CLOCK) && nameOf(s).equals(PHONE_NAME);
+        return !s.isEmpty() && s.is(Items.AMETHYST_SHARD) && nameOf(s).equals(PHONE_NAME);
     }
 
     static boolean isWhistle(ItemStack s) {

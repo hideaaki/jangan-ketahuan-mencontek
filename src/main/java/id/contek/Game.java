@@ -146,6 +146,39 @@ public final class Game {
         return 1;
     }
 
+    static int cmdTune(CommandSourceStack src, String name, double value) throws CommandSyntaxException {
+        ServerPlayer p = src.getPlayerOrException();
+        Game g = INSTANCE;
+        if (g != null && !g.host.equals(p.getUUID())) {
+            src.sendFailure(Component.literal("Hanya pembuat ujian yang bisa mengatur posisi."));
+            return 0;
+        }
+        if (!Props.set(name, value)) {
+            src.sendFailure(Component.literal("Nama tidak dikenal. Pilihan: tinggi_duduk, arah_duduk, arah_kursi, kursi_x, kursi_z, meja_x, meja_z, arah_meja"));
+            return 0;
+        }
+        if (g != null) g.rebuildProps();
+        src.sendSuccess(() -> Component.literal("Diatur: " + Props.dump()), false);
+        return 1;
+    }
+
+    static int cmdPos(CommandSourceStack src) {
+        src.sendSuccess(() -> Component.literal("Posisi saat ini: " + Props.dump()), false);
+        return 1;
+    }
+
+    /** Membangun ulang meja, kursi, dan papan tulis, lalu mendudukkan semua pemain lagi. */
+    void rebuildProps() {
+        if (room == null || phase == Phase.LOBBY) return;
+        Props.spawn(server, room, players.size());
+        for (PlayerState ps : players.values()) {
+            if (ps.expelled) continue;
+            ServerPlayer sp = online(ps);
+            if (sp != null) Props.mount(server, sp, ps.seat);
+        }
+        if (phase == Phase.EXAM) updateBoard();
+    }
+
     static int cmdHelp(CommandSourceStack src) {
         String[] lines = {
             "=== Jangan Ketahuan Mencontek ===",
@@ -153,6 +186,7 @@ public final class Game {
             "/contek gabung - ikut lobi",
             "/contek mulai - mulai ujian (pembuat, di Overworld)",
             "/contek batal - batalkan ujian (pembuat)",
+            "/contek posisi - lihat pengaturan posisi kursi/meja; /contek atur <nama> <nilai> - ubah langsung",
             "Kamu duduk di kursi. Klik kanan LJK untuk mengarsir a-e (atau arahkan kursor lalu tekan 1-5), HP untuk mencontek, Peluit untuk memancing guru.",
             "Tekan Q pada kertas untuk melemparnya ke teman. Dengarkan langkah guru!"
         };

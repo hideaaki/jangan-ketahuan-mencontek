@@ -17,6 +17,15 @@ final class Fx {
         }
     }
 
+    /** Seperti run, tapi hasilnya (termasuk pesan gagal) tercatat di log server. Dipakai untuk hal penting yang jarang. */
+    static void runLogged(MinecraftServer s, String cmd) {
+        try {
+            s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), cmd);
+        } catch (Exception e) {
+            ContekMod.LOG.warn("Command gagal: {}", cmd, e);
+        }
+    }
+
     static String n(double d) {
         return String.format(Locale.ROOT, "%.2f", d);
     }
@@ -47,24 +56,5 @@ final class Fx {
         String u = p.getStringUUID();
         run(s, "title " + u + " subtitle {\"text\":\"" + clean(sub) + "\",\"color\":\"yellow\"}");
         run(s, "title " + u + " title {\"text\":\"" + clean(title) + "\",\"color\":\"" + color + "\"}");
-    }
-
-    /** Memberi item dengan model 3D kustom (item_model) dan nama/lore lewat command give. */
-    static void give(MinecraftServer s, ServerPlayer p, String item, String model, String name, String color, String... lore) {
-        StringBuilder sb = new StringBuilder("give " + p.getStringUUID() + " minecraft:" + item + "[");
-        if (Game.USE_CUSTOM_MODELS && model != null) {
-            sb.append("minecraft:item_model=\"").append(model).append("\",");
-        }
-        sb.append("minecraft:custom_name={text:\"").append(clean(name)).append("\",color:\"").append(color).append("\",italic:false}");
-        if (lore.length > 0) {
-            sb.append(",minecraft:lore=[");
-            for (int i = 0; i < lore.length; i++) {
-                if (i > 0) sb.append(",");
-                sb.append("{text:\"").append(clean(lore[i])).append("\",color:\"gray\",italic:false}");
-            }
-            sb.append("]");
-        }
-        sb.append("] 1");
-        run(s, sb.toString());
     }
 }
