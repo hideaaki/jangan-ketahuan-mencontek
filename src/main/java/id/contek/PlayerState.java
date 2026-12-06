@@ -10,7 +10,7 @@ final class PlayerState {
     final String name;
     int seat;
 
-    int[] answers;      // -1 = kosong, 0..3 = A..D
+    int[] answers;      // -1 = kosong, 0..4 = A..E
     boolean[] hinted;   // soal yang jawabannya sudah dibuka lewat HP
 
     int violations;
@@ -18,6 +18,7 @@ final class PlayerState {
     boolean expelled;
     boolean submitted;
     int score;
+    int page;           // halaman LJK terakhir yang dibuka
 
     long immuneUntil;   // tick: kebal sebentar setelah ketahuan
     long alertReady;    // tick: kapan guru boleh "curiga" lagi

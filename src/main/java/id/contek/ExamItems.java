@@ -6,12 +6,18 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.item.component.ItemLore;
 
-/** Semua item ujian dikenali dari nama (tanpa NBT), jadi aman lintas versi. */
+/**
+ * Item ujian dikenali dari jenis + nama (tanpa NBT). Tampilan 3D-nya datang dari
+ * komponen item_model yang diberikan lewat command give.
+ */
 final class ExamItems {
     private ExamItems() {}
 
@@ -35,20 +41,25 @@ final class ExamItems {
         return st;
     }
 
-    static ItemStack sheet(String owner) {
-        return named(Items.PAPER, SHEET_PREFIX + owner, ChatFormatting.WHITE,
+    // ---- item yang dibagikan (model 3D) ----
+
+    static void giveSheet(MinecraftServer s, ServerPlayer p, String owner) {
+        Fx.give(s, p, "paper", "contek:sheet", SHEET_PREFIX + owner, "white",
             "Klik kanan untuk membuka.", "Tekan Q untuk melempar ke teman.");
     }
 
-    static ItemStack phone() {
-        return named(Items.CLOCK, PHONE_NAME, ChatFormatting.AQUA,
-            "Klik kanan: foto soal, cari jawaban (~5 detik).", "Tiap foto membuka 2 jawaban.", "Jangan dipakai di depan guru!");
+    static void givePhone(MinecraftServer s, ServerPlayer p) {
+        Fx.give(s, p, "clock", "contek:phone", PHONE_NAME, "aqua",
+            "Klik kanan: foto soal lalu cari jawaban (~5 detik).",
+            "Tiap foto membuka 2 jawaban.", "Jangan dipakai di depan guru!");
     }
 
-    static ItemStack whistle() {
-        return named(Items.GOLD_NUGGET, WHISTLE_NAME, ChatFormatting.YELLOW,
+    static void giveWhistle(MinecraftServer s, ServerPlayer p) {
+        Fx.give(s, p, "gold_nugget", "contek:whistle", WHISTLE_NAME, "yellow",
             "Klik kanan: bersiul memancing guru.", "Hati-hati, kamu yang jadi sasaran curiga.");
     }
+
+    // ---- item GUI ----
 
     static ItemStack filler() {
         return named(Items.GRAY_STAINED_GLASS_PANE, " ", ChatFormatting.GRAY);
@@ -57,6 +68,8 @@ final class ExamItems {
     static ItemStack button(Item item, String name, ChatFormatting color, String... lore) {
         return named(item, name, color, lore);
     }
+
+    // ---- pengenal ----
 
     private static String nameOf(ItemStack s) {
         return s.getHoverName().getString();
@@ -81,28 +94,50 @@ final class ExamItems {
         return isPhone(s) || isWhistle(s) || sheetOwner(s) != null;
     }
 
-    static ItemStack questionItem(Question q, int idx, int ans, boolean hinted, boolean editable) {
-        ItemStack st = new ItemStack(ans >= 0 ? Items.WRITABLE_BOOK : Items.PAPER);
-        String mark = ans >= 0 ? LETTERS.substring(ans, ans + 1) : "-";
-        Component name = txt("No. " + (idx + 1) + "   Jawaban: ", ChatFormatting.YELLOW).copy()
-            .append(txt(mark, ans >= 0 ? ChatFormatting.GREEN : ChatFormatting.RED));
-        st.set(DataComponents.CUSTOM_NAME, name);
+    // ---- item LJK (butuh pack/mod untuk gambar gelembung; tanpa itu tampil sebagai kertas biasa) ----
 
+    static final String LETTERS = "ABCDE";
+
+    private static ItemStack withModel(ItemStack st, int value) {
+        st.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of((float) value), List.of(), List.of(), List.of()));
+        return st;
+    }
+
+    /** Satu gelembung jawaban (a-e). filled = sudah diarsir. glint = jawaban benar yang dibocorkan HP. */
+    static ItemStack bubble(int letter, boolean filled, int number, boolean glint, boolean editable) {
+        ItemStack st = new ItemStack(Items.PAPER);
+        withModel(st, (filled ? 6 : 1) + letter);
+        char L = LETTERS.charAt(letter);
+        st.set(DataComponents.CUSTOM_NAME, txt("No. " + number + "  -  " + L, filled ? ChatFormatting.WHITE : ChatFormatting.GRAY));
         List<Component> lore = new ArrayList<>();
-        lore.add(txt(q.text(), ChatFormatting.WHITE));
-        lore.add(txt(" ", ChatFormatting.GRAY));
-        for (int i = 0; i < q.options().length; i++) {
-            lore.add(txt(LETTERS.charAt(i) + ". " + q.options()[i], i == ans ? ChatFormatting.AQUA : ChatFormatting.GRAY));
-        }
-        if (hinted) {
-            lore.add(txt(" ", ChatFormatting.GRAY));
-            lore.add(txt("HP: jawabannya " + LETTERS.charAt(q.answer()), ChatFormatting.GREEN));
-        }
-        if (editable) {
-            lore.add(txt(" ", ChatFormatting.GRAY));
-            lore.add(txt("Klik kiri: pilihan berikut | Klik kanan: sebelumnya", ChatFormatting.DARK_GRAY));
-        }
+        if (glint) lore.add(txt("HP: ini jawabannya!", ChatFormatting.GREEN));
+        lore.add(txt(editable ? (filled ? "Klik lagi untuk menghapus arsiran." : "Klik untuk mengarsir.") : "Hanya bisa dilihat.", ChatFormatting.DARK_GRAY));
+        if (editable) lore.add(txt("Atau arahkan kursor lalu tekan angka 1-5 (a-e).", ChatFormatting.DARK_GRAY));
         st.set(DataComponents.LORE, new ItemLore(lore));
+        if (glint) st.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        return st;
+    }
+
+    /** Kotak nomor di kiri tiap baris (angka = jumlah item). */
+    static ItemStack numTile(int number, int answer, boolean hinted, int hintLetter) {
+        ItemStack st = new ItemStack(Items.PAPER, number);
+        withModel(st, 11);
+        st.set(DataComponents.CUSTOM_NAME, txt("Nomor " + number, ChatFormatting.YELLOW));
+        List<Component> lore = new ArrayList<>();
+        lore.add(txt("Jawaban: " + (answer >= 0 ? String.valueOf(LETTERS.charAt(answer)) : "(kosong)"),
+            answer >= 0 ? ChatFormatting.GREEN : ChatFormatting.RED));
+        if (hinted) lore.add(txt("HP: jawabannya " + LETTERS.charAt(hintLetter), ChatFormatting.GREEN));
+        st.set(DataComponents.LORE, new ItemLore(lore));
+        return st;
+    }
+
+    static ItemStack darkFiller() {
+        return named(Items.BLACK_STAINED_GLASS_PANE, " ", ChatFormatting.GRAY);
+    }
+
+    static ItemStack info(Item item, int count, String name, ChatFormatting color, String... lore) {
+        ItemStack st = named(item, name, color, lore);
+        st.setCount(Math.max(1, Math.min(64, count)));
         return st;
     }
 }

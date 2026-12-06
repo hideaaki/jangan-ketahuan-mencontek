@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 final class Room {
     final ServerLevel level;
     final int ox, oy, oz, cols, rows, seats;
-    private final int minX, maxX, minZ, maxZ;
+    final int minX, maxX, minZ, maxZ;
 
     Room(ServerLevel level, int ox, int oy, int oz, int seats) {
         this.level = level;
@@ -97,13 +97,6 @@ final class Room {
                     else s = air;
                     level.setBlock(new BlockPos(x, y, z), s, 2);
                 }
-            }
-        }
-        if (!erase) {
-            BlockState desk = Blocks.OAK_SLAB.defaultBlockState();
-            for (int s = 0; s < seats; s++) {
-                int c = s % cols, r = s / cols;
-                level.setBlock(new BlockPos(ox + c * 3, oy + 1, oz + r * 3), desk, 2);
             }
         }
     }

@@ -1,0 +1,90 @@
+{
+ "model": {
+  "type": "minecraft:range_dispatch",
+  "property": "minecraft:custom_model_data",
+  "index": 0,
+  "entries": [
+   {
+    "threshold": 1,
+    "model": {
+     "type": "minecraft:model",
+     "model": "contek:item/lj_empty_a"
+    }
+   },
+   {
+    "threshold": 2,
+    "model": {
+     "type": "minecraft:model",
+     "model": "contek:item/lj_empty_b"
+    }
+   },
+   {
+    "threshold": 3,
+    "model": {
+     "type": "minecraft:model",
+     "model": "contek:item/lj_empty_c"
+    }
+   },
+   {
+    "threshold": 4,
+    "model": {
+     "type": "minecraft:model",
+     "model": "contek:item/lj_empty_d"
+    }
+   },
+   {
+    "threshold": 5,
+    "model": {
+     "type": "minecraft:model",
+     "model": "contek:item/lj_empty_e"
+    }
+   },
+   {
+    "threshold": 6,
+    "model": {
+     "type": "minecraft:model",
+     "model": "contek:item/lj_fill_a"
+    }
+   },
+   {
+    "threshold": 7,
+    "model": {
+     "type": "minecraft:model",
+     "model": "contek:item/lj_fill_b"
+    }
+   },
+   {
+    "threshold": 8,
+    "model": {
+     "type": "minecraft:model",
+     "model": "contek:item/lj_fill_c"
+    }
+   },
+   {
+    "threshold": 9,
+    "model": {
+     "type": "minecraft:model",
+     "model": "contek:item/lj_fill_d"
+    }
+   },
+   {
+    "threshold": 10,
+    "model": {
+     "type": "minecraft:model",
+     "model": "contek:item/lj_fill_e"
+    }
+   },
+   {
+    "threshold": 11,
+    "model": {
+     "type": "minecraft:model",
+     "model": "contek:item/lj_num"
+    }
+   }
+  ],
+  "fallback": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/paper"
+  }
+ }
+}

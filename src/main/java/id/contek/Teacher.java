@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -15,14 +16,16 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Guru bot: Villager vanilla tanpa AI bawaan, digerakkan manual dari server.
- * Keliling meja satu per satu (zig-zag), jeda di belakang tiap murid.
+ * Patroli zig-zag, berhenti di belakang tiap murid, kepala menoleh kiri-kanan,
+ * langkah kakinya terdengar (guru galak berjalan diam-diam), dan sesekali "sibuk".
  */
 final class Teacher {
     private record Node(Vec3 pos, int seat) {}
 
     private enum Mode { WALK, WAIT }
-    private enum Goal { PATROL, INVESTIGATE }
+    private enum Goal { PATROL, INVESTIGATE, DISTRACTED }
 
+    private final MinecraftServer server;
     private final ServerLevel level;
     private final Room room;
     private final Difficulty diff;
@@ -33,6 +36,9 @@ final class Teacher {
     private Vec3 pos;
     private Vec3 lastPos;
     private float yaw = 0f;
+    private float swing = 0f;
+    private long t = 0;
+    private double stepAccum = 0;
     private Mode mode = Mode.WALK;
     private Goal goal = Goal.PATROL;
     private int pi = 0;
@@ -40,7 +46,8 @@ final class Teacher {
     private int lingerTicks = 0;
     private int watchSeat = -1;
 
-    Teacher(ServerLevel level, Room room, Difficulty diff, int seats) {
+    Teacher(MinecraftServer server, ServerLevel level, Room room, Difficulty diff, int seats) {
+        this.server = server;
         this.level = level;
         this.room = room;
         this.diff = diff;
@@ -68,10 +75,10 @@ final class Teacher {
         m.setInvulnerable(true);
         m.setSilent(true);
         m.setPersistenceRequired();
-        m.setCustomName(Component.literal("Guru (" + diff.label + ")"));
         m.setCustomNameVisible(true);
         level.addFreshEntity(m);
         entity = m;
+        label("");
         startPatrol();
         return true;
     }
@@ -81,13 +88,17 @@ final class Teacher {
         entity = null;
     }
 
+    Vec3 position() { return pos; }
+
     /** Seat yang sedang diawasi guru (diam di belakangnya), atau -1. */
-    int waitingAt() { return mode == Mode.WAIT ? watchSeat : -1; }
+    int waitingAt() { return mode == Mode.WAIT && goal != Goal.DISTRACTED ? watchSeat : -1; }
 
     boolean canInterrupt() { return goal == Goal.PATROL; }
 
+    boolean isBusy() { return goal == Goal.DISTRACTED; }
+
     /** Guru menuju lorong di belakang seat tertentu lalu diam sebentar. */
-    void investigate(int seat, int linger) {
+    void investigate(int seat, int linger, boolean angry) {
         goal = Goal.INVESTIGATE;
         lingerTicks = linger;
         watchSeat = seat;
@@ -95,17 +106,34 @@ final class Teacher {
         route.clear();
         route.add(lastPos);
         route.addAll(room.route(lastPos, room.aislePos(seat)));
+        label(angry ? " - !" : " - ?");
+        Fx.sound(server, angry ? "minecraft:entity.villager.no" : "minecraft:entity.villager.ambient", pos, 1.2f, 0.7f);
+    }
+
+    /** Guru sibuk (misalnya ditelepon): kembali ke depan kelas dan tidak melihat apa-apa. */
+    void distract(int ticks) {
+        goal = Goal.DISTRACTED;
+        lingerTicks = ticks;
+        watchSeat = -1;
+        mode = Mode.WALK;
+        route.clear();
+        route.add(lastPos);
+        route.addAll(room.route(lastPos, patrol.get(0).pos()));
+        label(" - sibuk");
+        Fx.sound(server, "minecraft:entity.villager.trade", pos, 1.0f, 1.0f);
     }
 
     /** Apakah guru bisa melihat titik ini (jarak, sudut pandang, dan tidak terhalang blok)? */
     boolean canSee(Vec3 target) {
         if (entity == null) return false;
+        if (goal == Goal.DISTRACTED && mode == Mode.WAIT) return false;
         Vec3 eye = pos.add(0, 1.6, 0);
         double dx = target.x - eye.x, dy = target.y - eye.y, dz = target.z - eye.z;
         double hd = Math.sqrt(dx * dx + dz * dz);
         if (Math.sqrt(hd * hd + dy * dy) > diff.range) return false;
         if (hd > 0.3) {
-            double fx = -Math.sin(Math.toRadians(yaw)), fz = Math.cos(Math.toRadians(yaw));
+            double face = Math.toRadians(yaw + swing);
+            double fx = -Math.sin(face), fz = Math.cos(face);
             double dot = (fx * dx + fz * dz) / hd;
             double ang = Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, dot))));
             if (ang > diff.halfFov) return false;
@@ -116,13 +144,20 @@ final class Teacher {
 
     void tick() {
         if (entity == null) return;
+        t++;
         if (mode == Mode.WALK) walk();
         else waitStep();
+        double amp = (mode == Mode.WAIT && goal != Goal.DISTRACTED) ? diff.sweep * 0.25 : diff.sweep;
+        swing = (float) (amp * Math.sin(t * 0.06));
         entity.setPos(pos.x, pos.y, pos.z);
         entity.setYRot(yaw);
         entity.setXRot(0f);
-        entity.setYHeadRot(yaw);
+        entity.setYHeadRot(yaw + swing);
         entity.setYBodyRot(yaw);
+    }
+
+    private void label(String suffix) {
+        if (entity != null) entity.setCustomName(Component.literal("Guru (" + diff.label + ")" + suffix));
     }
 
     private void startPatrol() {
@@ -130,16 +165,23 @@ final class Teacher {
         mode = Mode.WALK;
         route.clear();
         route.addAll(room.route(lastPos, patrol.get(pi).pos()));
+        label("");
     }
 
     private void walk() {
-        Vec3 t = route.peek();
-        if (t == null) { arrive(); return; }
-        double dx = t.x - pos.x, dz = t.z - pos.z;
+        Vec3 target = route.peek();
+        if (target == null) { arrive(); return; }
+        double dx = target.x - pos.x, dz = target.z - pos.z;
         double d = Math.sqrt(dx * dx + dz * dz);
         if (d > 1e-6) yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        double moved = Math.min(d, diff.speed);
+        stepAccum += moved;
+        if (stepAccum >= 0.9) {
+            stepAccum = 0;
+            Fx.sound(server, "minecraft:block.wood.step", pos, diff.stepVol, 0.85f);
+        }
         if (d <= diff.speed) {
-            pos = new Vec3(t.x, pos.y, t.z);
+            pos = new Vec3(target.x, pos.y, target.z);
             lastPos = pos;
             route.poll();
             if (route.isEmpty()) arrive();
@@ -149,6 +191,12 @@ final class Teacher {
     }
 
     private void arrive() {
+        if (goal == Goal.DISTRACTED) {
+            mode = Mode.WAIT;
+            timer = lingerTicks;
+            yaw = 0f;
+            return;
+        }
         if (goal == Goal.INVESTIGATE) {
             mode = Mode.WAIT;
             timer = lingerTicks;

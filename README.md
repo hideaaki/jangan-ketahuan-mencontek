@@ -1,25 +1,28 @@
-# Jangan Ketahuan Mencontek (Fabric 1.21.11)
+# Jangan Ketahuan Mencontek v2 (Fabric 1.21.11)
 
-Mod sisi-server: pemain tidak wajib memasang mod di klien. Server butuh Fabric Loader + Fabric API 0.141.1+1.21.11.
+Server butuh Fabric Loader + Fabric API 0.141.1+1.21.11. Ujian hanya jalan di Overworld.
+
+## Model 3D (HP, Peluit, Kertas, Kursi, Meja)
+Gelembung LJK memakai item kertas yang di-override lewat `assets/minecraft/items/paper.json`.
+Modelnya ada di `src/main/resources/assets/contek` (ikut masuk ke dalam jar) dan juga di `JKM-ResourcePack.zip`.
+Pemain harus punya model itu di klien, dengan salah satu cara:
+1. Pasang jar mod ini di klien Fabric (assets ikut terbawa), atau
+2. Pasang `JKM-ResourcePack.zip` sebagai resource pack (atau pasang di server lewat `resource-pack=` di server.properties).
+Kalau belum bisa, set `USE_CUSTOM_MODELS = false` di `Game.java`: item dan meja jadi tampilan vanilla.
 
 ## Cara main
-1. `/contek buat` (pembuat lobi), teman ketik `/contek gabung`.
-2. `/contek mulai` (pembuat). Ruang ujian dibangun otomatis di langit (y=200) dan semua peserta diteleport.
-3. Mapel dan tingkat guru diacak (Medium paling sering). Kertas 45-50 soal dibagikan.
-4. Klik kanan **Kertas** untuk menjawab (klik kiri maju A-B-C-D, klik kanan mundur).
-5. **HP**: foto soal lalu cari jawaban ~5 detik, membuka 2 jawaban per foto.
-6. **Peluit**: memancing guru ke mejamu (kamu yang dicurigai).
-7. **Q** pada Kertas = melempar ke teman. Teman klik kanan untuk melihat dan menyalin jawaban. Ketahuan guru = keduanya mengulang.
-8. Meteran kecurigaan 100% = ujian diulang + 1 pelanggaran. Pelanggaran ke-3 = dikeluarkan, nilai 0.
-9. Klik tombol hijau di kertas untuk mengumpulkan, atau tunggu waktu habis.
+1. `/contek buat`, teman `/contek gabung`, lalu `/contek mulai`.
+2. Semua duduk di kursi dan tidak bisa berdiri (Shift langsung didudukkan lagi).
+3. Klik kanan **LJK** (Lembar Jawaban Pilihan Ganda, tanpa teks soal): klik gelembung a-e untuk mengarsir,
+   klik lagi untuk menghapus, atau arahkan kursor ke sebuah baris lalu tekan angka 1-5. 6 nomor per halaman,
+   ganti halaman dengan panah (klik kanan = loncat 3 halaman). Kunci jawaban diacak, jadi kamu harus mencontek.
+   **HP**: foto lalu cari jawaban 5 detik, 2 jawaban per foto.
+   **Peluit**: memancing guru ke mejamu. **Q** pada kertas: melempar ke teman.
+4. Dengarkan langkah guru (guru Galak berjalan diam-diam). Guru menoleh kiri-kanan, dan sesekali "sibuk"
+   (nama di atas kepalanya berubah): saat itu dia tidak melihat apa-apa.
+5. Meteran penuh = ujian diulang + 1 pelanggaran. Pelanggaran ke-3 = dikeluarkan, nilai 0.
 
-Perintah lain: `/contek batal`, `/contek bantuan`.
-
-## Pengaturan
-Semua ada di bagian atas `Game.java` (lama ujian, cooldown peluit, detik loading HP, jumlah jawaban per foto)
-dan `Difficulty.java` (peluang, kecepatan, jarak, sudut pandang, laju curiga guru).
-Bank soal ada di `Questions.java`.
-
-## Build
-Push ke GitHub, workflow `.github/workflows/build.yml` menghasilkan jar di tab Actions (artifact `mod-jar`).
-Ambil jar tanpa `-sources`.
+## Tuning
+- `Game.java`: lama ujian, cooldown peluit, detik loading HP, jawaban per foto, USE_CUSTOM_MODELS.
+- `Props.java`: `SEAT_STAND_Y` (tinggi duduk) dan `CHAIR_YAW` (arah sandaran kursi).
+- `Difficulty.java`: kecepatan, jarak, sudut pandang, volume langkah, frekuensi guru sibuk.
